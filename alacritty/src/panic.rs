@@ -24,10 +24,15 @@ use alacritty_terminal::tty::windows::win32_string;
 /// keeps, so without the file the reason for a crash is gone. On Windows the
 /// panic is also rendered in a classical error dialog box.
 pub fn attach_handler() {
-    install(report_dir());
+    install(report_dir(), true);
 }
 
-fn install(dir: Option<PathBuf>) {
+// The test panics on purpose, and a dialog there waits for a click that never
+// comes, so a CI run on Windows hung until its 6 hour limit.
+fn install(dir: Option<PathBuf>, dialog: bool) {
+    #[cfg(not(windows))]
+    let _ = dialog;
+
     let default_hook = panic::take_hook();
     panic::set_hook(Box::new(move |panic_info| {
         if let Some(dir) = &dir {
@@ -40,7 +45,9 @@ fn install(dir: Option<PathBuf>) {
         default_hook(panic_info);
 
         #[cfg(windows)]
-        show_dialog(panic_info);
+        if dialog {
+            show_dialog(panic_info);
+        }
     }));
 }
 
@@ -105,7 +112,7 @@ mod tests {
     fn panic_is_saved_to_disk() {
         let dir = env::temp_dir().join(format!("alacritty-panic-test-{}", process::id()));
 
-        install(Some(dir.clone()));
+        install(Some(dir.clone()), false);
         let result = thread::spawn(|| panic!("the report must hold this text")).join();
         drop(panic::take_hook());
         assert!(result.is_err());
