@@ -44,7 +44,7 @@ tempfile = "3.12.0"
 toml.workspace = true
 toml_edit.workspace = true
 unicode-width = "0.2.0"
-winit = { version = "0.30.9", default-features = false, features = ["rwh_06", "serde"] }
+winit = { package = "hilen-winit", git = "https://github.com/VladasZ/winit", rev = "a8b76b66d9beb4ca828d615a28c91117c023ad1c", default-features = false, features = ["rwh_06", "serde"] }
 sha2 = "0.11"
 
 [build-dependencies]
